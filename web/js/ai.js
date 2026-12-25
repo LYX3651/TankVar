@@ -56,7 +56,7 @@
       const b = { x: m.x, y: m.y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, age: 0, armed: false, bounced: false };
       const me = { x: t.x, y: t.y }, c = t.cmd, step = 1 / 60;
       const speed = c.level === 2 ? w.s.speed2 : c.level === 1 ? w.s.speed1 : 0;
-      for (let time = 0; time < 0.6; time += step) {
+      for (let time = 0; time < 1.6; time += step) {
         TV.advanceBullet(w.map, b, step);
         if (speed) {
           me.x += c.dx * speed * step;
