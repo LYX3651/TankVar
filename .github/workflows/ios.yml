@@ -1,0 +1,38 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logic tests
+        run: node tools/test.js
+      - name: Build unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=build/Payload/TankVar.app
+          mkdir -p "$APP"
+          xcrun -sdk iphoneos swiftc -O -swift-version 5 -parse-as-library \
+            -target arm64-apple-ios18.0 -module-name TankVar \
+            ios/App.swift ios/Bili.swift -o "$APP/TankVar"
+          cp ios/Info.plist "$APP/Info.plist"
+          cp -R web "$APP/web"
+          python3 tools/make_icon.py 120 "$APP/icon60@2x.png"
+          python3 tools/make_icon.py 180 "$APP/icon60@3x.png"
+          python3 tools/make_icon.py 152 "$APP/icon76@2x~ipad.png"
+          python3 tools/make_icon.py 167 "$APP/icon83.5@2x~ipad.png"
+          plutil -lint "$APP/Info.plist"
+          (cd build && zip -qry TankVar-v0.1.0-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TankVar-v0.1.0-unsigned-ipa
+          path: build/TankVar-v0.1.0-unsigned.ipa
+          if-no-files-found: error

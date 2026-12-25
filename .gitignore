@@ -1,0 +1,11 @@
+# 工具链、签名密钥和编译产物不入库
+.tools/
+build/
+dist/
+.claude/
+android/res/drawable/icon.png
+
+# 参考图和需求文档（含第三方视频截图）
+map example.png
+*.docx
+~$*

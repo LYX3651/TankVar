@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>坦克大战</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="feed"></div>
+<button id="pauseBtn" class="hidden" aria-label="暂停">II</button>
+
+<div id="menu" class="overlay">
+  <div class="panel center">
+    <h1>坦克大战</h1>
+    <p id="version"></p>
+    <button data-act="start" class="primary">开始游戏</button>
+    <button data-act="settings">设置</button>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel center">
+    <h2>已暂停</h2>
+    <button data-act="resume" class="primary">继续</button>
+    <button data-act="start">重新游玩一局</button>
+    <button data-act="settings">设置</button>
+    <button data-act="menu">回到主菜单</button>
+  </div>
+</div>
+
+<div id="death" class="overlay hidden clear">
+  <div class="panel center">
+    <h2 id="deathTitle">你被击毁了</h2>
+    <button data-act="spectate" id="spectateBtn">继续观战</button>
+    <button data-act="reviveHere">原地复活</button>
+    <button data-act="reviveCorner">角落复活</button>
+    <button data-act="start" class="primary">重新游玩一局</button>
+  </div>
+</div>
+
+<div id="result" class="overlay hidden clear">
+  <div class="panel center">
+    <h2 id="resultTitle"></h2>
+    <p id="resultText"></p>
+    <button data-act="start" class="primary">重新游玩一局</button>
+    <button data-act="menu">回到主菜单</button>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <div class="panel wide">
+    <div class="head">
+      <h2>设置</h2>
+      <button data-act="closeSettings" class="primary">完成</button>
+    </div>
+    <p class="hint">对局参数在下一局生效。</p>
+    <div id="form"></div>
+    <h3>背景音乐</h3>
+    <p id="bgmName" class="hint"></p>
+    <label class="filebtn">导入音频文件
+      <input id="bgmFile" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.mp4">
+    </label>
+    <button data-act="bgmClear">移除音乐</button>
+    <div class="row">
+      <input id="biliUrl" type="text" placeholder="粘贴 B站视频链接或 BV 号" autocomplete="off">
+      <button data-act="bili">提取音频</button>
+    </div>
+    <p id="biliMsg" class="hint"></p>
+    <h3>其他</h3>
+    <button data-act="layout">拖动调整摇杆位置</button>
+    <button data-act="reset">恢复默认设置</button>
+  </div>
+</div>
+
+<div id="layoutBar" class="hidden">
+  <span>拖动两个摇杆到合适的位置</span>
+  <button data-act="layoutDone" class="primary">完成</button>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/map.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
