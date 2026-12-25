@@ -25,6 +25,29 @@
     $('pauseBtn').classList.toggle('hidden', !(state === 'play' && !name));
   }
 
+  function demo() {
+    const s = Object.assign({}, settings, { players: 6 });
+    world = new TV.World(s, (Math.random() * 4294967296) >>> 0);
+    bots = world.tanks.map(t => new TV.Bot(world, t, 'medium'));
+    world.tanks[0].name = 'DeepSeek';
+    acc = 0;
+    TV.render.reset();
+    $('matchInfo').textContent = `${settings.players} 人混战，敌人难度${{ easy: '简单', medium: '中级', hard: '困难' }[settings.difficulty]}`;
+  }
+
+  function stepDemo(dt) {
+    acc += dt;
+    while (acc >= TV.STEP) {
+      acc -= TV.STEP;
+      for (const b of bots) b.update(TV.STEP);
+      world.step(TV.STEP);
+      for (const e of world.events) if (e.type === 'kill') TV.render.burst(e.x, e.y, world.tanks[e.victim].color, 40, 240);
+      world.events.length = 0;
+    }
+    TV.render.update(world, dt);
+    if (world.aliveCount() <= 1 || world.time > 40) demo();
+  }
+
   function start() {
     world = new TV.World(Object.assign({}, settings), (Math.random() * 4294967296) >>> 0);
     bots = world.tanks.slice(1).map(t => new TV.Bot(world, t, settings.difficulty));
@@ -57,7 +80,7 @@
     const killer = world.tanks[e.killer], victim = world.tanks[e.victim];
     const name = t => {
       const b = document.createElement('b');
-      b.style.color = t.color;
+      b.style.setProperty('--c', t.color);
       b.textContent = t.name;
       return b;
     };
@@ -79,8 +102,12 @@
       small.textContent = title;
       div.append(small);
     }
-    if (self) div.append(name(victim), ' 被自己的炮弹击毁');
-    else div.append(name(killer), ' 击败了 ', name(victim));
+    const line = document.createElement('div');
+    line.className = 'line';
+    const verb = text => Object.assign(document.createElement('i'), { textContent: text });
+    if (self) line.append(name(victim), verb('被自己的炮弹击毁'));
+    else line.append(name(killer), verb('击败了'), name(victim));
+    div.append(line);
     const feed = $('feed');
     feed.append(div);
     while (feed.children.length > 3) feed.firstChild.remove();
@@ -106,6 +133,7 @@
   function finish(title, text, sound) {
     resultShown = true;
     $('resultTitle').textContent = title;
+    $('result').classList.toggle('win', sound === 'win');
     $('resultText').textContent = text + (revived ? '（本局使用过复活）' : '');
     TV.input.reset();
     show('result');
@@ -153,8 +181,9 @@
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     // 只剩一人且玩家在死亡菜单时冻结战场，避免复活前局面继续变化
-    const frozen = world && !$('death').classList.contains('hidden') && world.aliveCount() <= 1;
-    if (state === 'play' && !frozen) {
+    const frozen = state === 'play' && !$('death').classList.contains('hidden') && world.aliveCount() <= 1;
+    if (state === 'menu') stepDemo(dt);
+    else if (state === 'play' && !frozen) {
       acc += dt;
       while (acc >= TV.STEP) {
         acc -= TV.STEP;
@@ -167,7 +196,7 @@
       judge(dt);
     }
     const mode = settings.screenMode;
-    const g = TV.render.draw(canvas, world, mode);
+    const g = TV.render.draw(canvas, world, mode, state === 'menu');
     const playing = state === 'play' && world.tanks[0].alive && !resultShown;
     if (playing || state === 'layout') TV.input.draw(g);
   }
@@ -202,44 +231,63 @@
   function buildForm() {
     const form = $('form');
     form.textContent = '';
+    let group = null;
     for (const [key, label, kind, fmt] of FIELDS) {
       if (!label) {
-        const h = document.createElement('h3');
-        h.textContent = key;
-        form.append(h);
+        group = document.createElement('section');
+        group.className = 'group';
+        group.append(Object.assign(document.createElement('h3'), { textContent: key }));
+        form.append(group);
         continue;
       }
-      const row = document.createElement('label');
+      const choices = Array.isArray(kind);
+      const row = document.createElement(choices ? 'div' : 'label');
+      row.className = 'field';
       row.append(Object.assign(document.createElement('span'), { textContent: label }));
-      let input;
-      if (Array.isArray(kind)) {
-        input = document.createElement('select');
-        for (const [value, text] of kind) input.append(new Option(text, value));
-        input.value = settings[key];
-        input.onchange = () => set(key, input.value);
-        row.append(input);
+      if (choices) {
+        const seg = document.createElement('div');
+        seg.className = 'segment';
+        seg.dataset.key = key;
+        for (const [value, text] of kind) {
+          const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, value });
+          b.setAttribute('aria-pressed', String(settings[key] === value));
+          b.onclick = () => {
+            set(key, value);
+            for (const other of seg.children) other.setAttribute('aria-pressed', String(other === b));
+          };
+          seg.append(b);
+        }
+        row.append(seg);
       } else if (kind === 'check') {
-        input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: settings[key] });
+        const input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: settings[key], name: key });
         input.onchange = () => { set(key, input.checked); buildForm(); };
         row.append(input);
       } else {
         const [min, max] = TV.LIMITS[key];
-        input = Object.assign(document.createElement('input'), { type: 'range', min, max, step: kind });
+        const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step: kind, name: key });
         const locked = key === 'bulletSpeed' && settings.bulletAuto;
         input.value = locked ? TV.bulletSpeedOf(settings) : settings[key];
         input.disabled = locked;
         const out = document.createElement('output');
-        const print = v => { out.textContent = fmt ? fmt(v) : v; };
+        const print = v => {
+          out.textContent = fmt ? fmt(v) : v;
+          input.style.setProperty('--p', (v - min) / (max - min) * 100 + '%');
+        };
         print(Number(input.value));
         input.oninput = () => {
           set(key, Number(input.value));
           print(Number(input.value));
-          if (key === 'speed2' && settings.bulletAuto) buildForm();
+          // 只更新联动的滑块，重建整个表单会打断正在进行的拖动
+          if (key === 'speed2' && settings.bulletAuto) {
+            const linked = form.querySelector('[name=bulletSpeed]');
+            linked.value = TV.bulletSpeedOf(settings);
+            linked.nextElementSibling.textContent = linked.value;
+            linked.style.setProperty('--p', (linked.value - linked.min) / (linked.max - linked.min) * 100 + '%');
+          }
         };
         row.append(input, out);
       }
-      input.name = key;
-      form.append(row);
+      group.append(row);
     }
   }
 
@@ -290,9 +338,9 @@
   const ACTIONS = {
     start,
     resume,
-    menu() { state = 'menu'; world = null; show('menu'); TV.audio.music(false); },
+    menu() { state = 'menu'; $('feed').textContent = ''; demo(); show('menu'); TV.audio.music(false); },
     settings() { back = state === 'pause' ? 'pause' : 'menu'; buildForm(); showBgm(); $('biliMsg').textContent = ''; show('settings'); },
-    closeSettings() { show(back); },
+    closeSettings() { if (state === 'menu') demo(); show(back); },
     spectate() { show(null); },
     reviveHere() { revive('here'); },
     reviveCorner() { revive('corner'); },
@@ -345,5 +393,6 @@
   applySettings();
   TV.input.attach(canvas);
   TV.audio.load();
+  demo();
   requestAnimationFrame(frame);
 })(window.TV);

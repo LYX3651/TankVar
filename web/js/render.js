@@ -87,32 +87,44 @@
     return String(m).padStart(2, '0') + ':' + s.toFixed(2).padStart(5, '0');
   }
 
+  function pill(g, x, y, w, h, fill) {
+    roundRect(g, x, y, w, h, h / 2);
+    g.fillStyle = fill;
+    g.fill();
+  }
+
   function drawBar(g, world) {
-    g.fillStyle = '#f7f9fb';
+    g.fillStyle = '#16213a';
     g.fillRect(0, 0, SW, BAR);
-    g.fillStyle = '#dfe4ea';
-    g.fillRect(0, BAR - 2, SW, 2);
     g.textBaseline = 'middle';
     g.textAlign = 'left';
-    g.font = '600 22px sans-serif';
-    g.fillStyle = '#23272e';
-    g.fillText('AI 坦克大战', 18, 31);
-    const slot = 1240 / world.tanks.length;
+    g.font = 'italic 900 24px sans-serif';
+    g.fillStyle = '#fff';
+    g.fillText('坦克大战', 20, 31);
+    const slot = 1220 / world.tanks.length;
     world.tanks.forEach((t, i) => {
-      const x = 180 + i * slot;
-      g.globalAlpha = t.alive ? 1 : 0.3;
-      g.fillStyle = t.color;
-      g.beginPath();
-      g.arc(x, 30, 6, 0, Math.PI * 2);
-      g.fill();
-      g.font = `700 ${world.tanks.length > 6 ? 16 : 21}px sans-serif`;
-      g.fillText(t.name + (t.kills ? ' ×' + t.kills : ''), x + 12, 31, slot - 20);
+      const x = 170 + i * slot, w = slot - 10;
+      g.globalAlpha = t.alive ? 1 : 0.35;
+      pill(g, x, 10, w, 40, 'rgba(255,255,255,.1)');
+      pill(g, x + 5, 15, 30, 30, t.color);
+      g.strokeStyle = 'rgba(255,255,255,.75)';
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = '#fff';
+      g.textAlign = 'center';
+      g.font = '900 17px sans-serif';
+      g.fillText(t.kills, x + 20, 31);
+      g.textAlign = 'left';
+      g.font = `700 ${world.tanks.length > 6 ? 15 : 19}px sans-serif`;
+      g.fillText(t.name, x + 43, 31, w - 52);
       g.globalAlpha = 1;
     });
-    g.textAlign = 'right';
-    g.fillStyle = TV.MATCH_TIME - world.time < 30 ? '#c62f45' : '#23272e';
-    g.font = '700 30px monospace';
-    g.fillText(clock(TV.MATCH_TIME - world.time), SW - 16, 31);
+    const left = TV.MATCH_TIME - world.time;
+    pill(g, SW - 186, 10, 172, 40, left < 30 ? '#e5484d' : 'rgba(0,0,0,.35)');
+    g.textAlign = 'center';
+    g.fillStyle = '#fff';
+    g.font = '800 26px sans-serif';
+    g.fillText(clock(left), SW - 100, 31);
   }
 
   function drawWorld(g, world) {
@@ -121,8 +133,15 @@
     g.save();
     g.translate((SW - map.W * scale) / 2, BAR + (SH - BAR - map.H * scale) / 2);
     g.scale(scale, scale);
-    g.fillStyle = '#fff';
+    g.shadowColor = 'rgba(22,33,58,.25)';
+    g.shadowBlur = 24;
+    g.shadowOffsetY = 8;
+    g.fillStyle = '#fbfcfe';
     g.fillRect(0, 0, map.W, map.H);
+    g.shadowColor = 'transparent';
+    // 棋盘格让距离感更清楚
+    g.fillStyle = '#eef2fa';
+    for (let i = 0; i < map.cols; i++) for (let j = i % 2; j < map.rows; j += 2) g.fillRect(i * map.cw, j * map.ch, map.cw, map.ch);
 
     g.lineCap = 'round';
     trails.forEach(trail => {
@@ -139,15 +158,20 @@
       }
     });
 
-    g.strokeStyle = '#2b2f36';
-    g.lineWidth = TV.WALL_T;
     g.beginPath();
     for (const [x0, y0, x1, y1] of map.segments) { g.moveTo(x0, y0); g.lineTo(x1, y1); }
+    g.lineWidth = TV.WALL_T;
+    g.strokeStyle = 'rgba(22,33,58,.18)';
+    g.save();
+    g.translate(0, 4);
+    g.stroke();
+    g.restore();
+    g.strokeStyle = '#223052';
     g.stroke();
 
     for (const b of world.bullets) {
       const v = Math.hypot(b.vx, b.vy), tail = Math.min(22, b.age * v);
-      g.strokeStyle = 'rgba(90,95,105,.35)';
+      g.strokeStyle = world.tanks[b.owner].color + '66';
       g.lineWidth = TV.BULLET_R * 1.3;
       g.beginPath();
       g.moveTo(b.x - b.vx / v * tail, b.y - b.vy / v * tail);
@@ -198,7 +222,7 @@
     reset() { particles.length = 0; trails.length = 0; },
     burst,
     update,
-    draw(canvas, world, mode) {
+    draw(canvas, world, mode, backdrop) {
       const g = canvas.getContext('2d');
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
@@ -210,9 +234,11 @@
       g.save();
       g.translate(v.x, v.y);
       g.scale(v.sx, v.sy);
-      g.fillStyle = '#eef1f5';
+      g.fillStyle = '#dbe3f1';
       g.fillRect(0, 0, SW, SH);
-      if (world) { drawWorld(g, world); drawBar(g, world); }
+      drawWorld(g, world);
+      // 菜单背景的演示对局不显示顶部栏
+      if (!backdrop) drawBar(g, world);
       g.restore();
       return g;
     }

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'">
 <title>坦克大战</title>
 <link rel="stylesheet" href="style.css">
@@ -10,39 +11,44 @@
 <body>
 <canvas id="game"></canvas>
 <div id="feed"></div>
-<button id="pauseBtn" class="hidden" aria-label="暂停">II</button>
+<button id="pauseBtn" class="hidden" aria-label="暂停">❚❚</button>
 
 <div id="menu" class="overlay">
-  <div class="panel center">
+  <div class="hero">
     <h1>坦克大战</h1>
-    <p id="version"></p>
+    <p id="matchInfo"></p>
     <button data-act="start" class="primary">开始游戏</button>
     <button data-act="settings">设置</button>
+    <p id="version"></p>
   </div>
 </div>
 
 <div id="pause" class="overlay hidden">
-  <div class="panel center">
+  <div class="card">
     <h2>已暂停</h2>
     <button data-act="resume" class="primary">继续</button>
     <button data-act="start">重新游玩一局</button>
-    <button data-act="settings">设置</button>
-    <button data-act="menu">回到主菜单</button>
+    <div class="pair">
+      <button data-act="settings">设置</button>
+      <button data-act="menu">回到主菜单</button>
+    </div>
   </div>
 </div>
 
 <div id="death" class="overlay hidden clear">
-  <div class="panel center">
+  <div class="card">
     <h2 id="deathTitle">你被击毁了</h2>
     <button data-act="spectate" id="spectateBtn">继续观战</button>
-    <button data-act="reviveHere">原地复活</button>
-    <button data-act="reviveCorner">角落复活</button>
+    <div class="pair">
+      <button data-act="reviveHere">原地复活</button>
+      <button data-act="reviveCorner">角落复活</button>
+    </div>
     <button data-act="start" class="primary">重新游玩一局</button>
   </div>
 </div>
 
 <div id="result" class="overlay hidden clear">
-  <div class="panel center">
+  <div class="card">
     <h2 id="resultTitle"></h2>
     <p id="resultText"></p>
     <button data-act="start" class="primary">重新游玩一局</button>
@@ -51,27 +57,37 @@
 </div>
 
 <div id="settings" class="overlay hidden">
-  <div class="panel wide">
-    <div class="head">
-      <h2>设置</h2>
-      <button data-act="closeSettings" class="primary">完成</button>
+  <div class="head">
+    <h2>设置</h2>
+    <p class="hint">对局参数在下一局生效</p>
+    <button data-act="closeSettings" class="primary">完成</button>
+  </div>
+  <div class="scroll">
+    <div class="grid">
+      <div id="form" style="display: contents"></div>
+      <section class="group">
+        <h3>背景音乐</h3>
+        <p id="bgmName" class="hint"></p>
+        <div class="stack">
+          <label class="filebtn">导入音频文件
+            <input id="bgmFile" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.mp4">
+          </label>
+          <button data-act="bgmClear">移除音乐</button>
+        </div>
+        <div class="stack">
+          <input id="biliUrl" type="text" placeholder="粘贴 B站视频链接或 BV 号" autocomplete="off">
+          <button data-act="bili">提取音频</button>
+        </div>
+        <p id="biliMsg" class="hint"></p>
+      </section>
+      <section class="group">
+        <h3>摇杆与默认值</h3>
+        <div class="stack">
+          <button data-act="layout">拖动调整摇杆位置</button>
+          <button data-act="reset">恢复默认设置</button>
+        </div>
+      </section>
     </div>
-    <p class="hint">对局参数在下一局生效。</p>
-    <div id="form"></div>
-    <h3>背景音乐</h3>
-    <p id="bgmName" class="hint"></p>
-    <label class="filebtn">导入音频文件
-      <input id="bgmFile" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.mp4">
-    </label>
-    <button data-act="bgmClear">移除音乐</button>
-    <div class="row">
-      <input id="biliUrl" type="text" placeholder="粘贴 B站视频链接或 BV 号" autocomplete="off">
-      <button data-act="bili">提取音频</button>
-    </div>
-    <p id="biliMsg" class="hint"></p>
-    <h3>其他</h3>
-    <button data-act="layout">拖动调整摇杆位置</button>
-    <button data-act="reset">恢复默认设置</button>
   </div>
 </div>
 

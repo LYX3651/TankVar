@@ -87,18 +87,25 @@
     },
 
     draw(g) {
-      const knob = (s, c) => {
+      const knob = (s, c, color) => {
         const d = Math.hypot(s.dx, s.dy), k = d > c.r ? c.r / d : 1;
-        circle(g, c.x + s.dx * k, c.y + s.dy * k, c.r * 0.22, 'rgba(70,82,100,.75)', '#fff');
+        const x = c.x + s.dx * k, y = c.y + s.dy * k;
+        circle(g, x, y + 3, c.r * 0.27, 'rgba(10,16,32,.25)');
+        circle(g, x, y, c.r * 0.27, color, '#fff');
       };
       const l = center('left'), r = center('right');
-      circle(g, l.x, l.y, l.r, 'rgba(90,105,125,.14)', 'rgba(90,105,125,.6)');
-      circle(g, l.x, l.y, l.r * settings.midRatio, 'rgba(90,105,125,.14)', 'rgba(90,105,125,.5)');
-      circle(g, l.x, l.y, l.r * settings.deadRatio, 'rgba(90,105,125,.2)', 'rgba(90,105,125,.5)');
-      knob(left, l);
+      const d = Math.hypot(left.dx, left.dy) / l.r;
+      const level = left.id === null || d < settings.deadRatio ? 0 : d < settings.midRatio ? 1 : 2;
+      // 当前所在的速度档位高亮
+      const ring = (ratio, on) => circle(g, l.x, l.y, l.r * ratio, on ? 'rgba(47,107,255,.14)' : 'rgba(34,48,82,.05)', on ? 'rgba(47,107,255,.8)' : 'rgba(110,128,170,.55)');
+      ring(1, level === 2);
+      ring(settings.midRatio, level === 1);
+      ring(settings.deadRatio, false);
+      knob(left, l, 'rgba(47,107,255,.85)');
       const firing = right.id !== null && Math.hypot(right.dx, right.dy) > r.r;
-      circle(g, r.x, r.y, r.r, firing ? 'rgba(214,60,60,.22)' : 'rgba(90,105,125,.18)', firing ? 'rgba(214,60,60,.85)' : 'rgba(90,105,125,.6)');
-      knob(right, r);
+      circle(g, r.x, r.y, r.r, firing ? 'rgba(229,72,77,.15)' : 'rgba(34,48,82,.07)', firing ? 'rgba(229,72,77,.8)' : 'rgba(110,128,170,.55)');
+      if (firing) circle(g, r.x, r.y, r.r + 8, null, 'rgba(229,72,77,.45)');
+      knob(right, r, firing ? 'rgba(229,72,77,.85)' : 'rgba(34,48,82,.7)');
     }
   };
 })(window.TV);
